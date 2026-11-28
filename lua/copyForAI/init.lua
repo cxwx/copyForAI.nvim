@@ -1,7 +1,37 @@
 -- GEMINI:
 local M = {}
 
+-- lang: "en" (default) or "zh"
+local lang = "en"
+
+local templates = {
+  en = {
+    header = "### Dev context (from Neovim)",
+    file = "**File:** `%s`",
+    ft = "**Lang:** %s",
+    code = "#### Code:",
+    diag = "#### LSP diagnostics:",
+    diag_ok = "No LSP issues.",
+    diag_line = "[%s] line %d: %s",
+    task = "Based on the code and diagnostics above, suggest a fix.",
+    notify = "Copied %d lines, %d diagnostics",
+  },
+  zh = {
+    header = "### 开发者上下文 (来自 Neovim)",
+    file = "**文件路径:** `%s`",
+    ft = "**语言:** %s",
+    code = "#### 源代码片段:",
+    diag = "#### LSP 诊断与报错:",
+    diag_ok = "未发现 LSP 问题。",
+    diag_line = "[%s] 行 %d: %s",
+    task = "请根据以上代码和报错信息给出修复建议。",
+    notify = "已捕获 %d 行及 %d 条报错",
+  },
+}
+
 local function copy_for_ai()
+  local T = templates[lang]
+
   local bufnr = vim.api.nvim_get_current_buf()
 
   -- 1. 获取选区行号 (使用内置标记 '< 和 '>)
@@ -25,31 +55,31 @@ local function copy_for_ai()
   for _, d in ipairs(diags) do
     if d.lnum >= start_line and d.lnum < end_line then
       local severity = vim.diagnostic.severity[d.severity] or "INFO"
-      table.insert(diag_list, string.format("[%s] 行 %d: %s", severity, d.lnum + 1, d.message))
+      table.insert(diag_list, string.format(T.diag_line, severity, d.lnum + 1, d.message))
     end
   end
-  local diag_str = #diag_list > 0 and table.concat(diag_list, "\n") or "未发现 LSP 问题。"
+  local diag_str = #diag_list > 0 and table.concat(diag_list, "\n") or T.diag_ok
 
   -- 4. 构造最终 Markdown 文本
   local file_path = vim.fn.expand("%:p")
   local ft = vim.bo.filetype
   local parts = {
-    "### 开发者上下文 (来自 Neovim)",
-    "**文件路径:** `" .. file_path .. "`",
-    "**语言:** " .. ft,
+    T.header,
+    string.format(T.file, file_path),
+    string.format(T.ft, ft),
     "",
-    "#### 源代码片段:",
+    T.code,
     "```" .. ft,
     code,
     "```",
     "",
-    "#### LSP 诊断与报错:",
+    T.diag,
     "```text",
     diag_str,
     "```",
     "",
     "---",
-    "请根据以上代码和报错信息给出修复建议。",
+    T.task,
   }
   local final_text = table.concat(parts, "\n")
 
@@ -57,20 +87,23 @@ local function copy_for_ai()
   vim.fn.setreg("+", final_text)
 
   -- 反馈通知
-  vim.notify("✅ 已捕获 " .. (end_line - start_line) .. " 行及 " .. #diag_list .. " 条报错", 
-    vim.log.levels.INFO, 
+  vim.notify(string.format(T.notify, end_line - start_line, #diag_list),
+    vim.log.levels.INFO,
     { title = "AI Exporter" })
-  
+
   -- 强制退出 Visual 模式
   vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "n", true)
 end
 
-function M.setup()
+function M.setup(opts)
+  opts = opts or {}
+  if opts.lang then lang = opts.lang end
+
   -- 【关键修复】：添加 { range = true } 允许命令处理选区
   vim.api.nvim_create_user_command("CopyForAI", function()
     copy_for_ai()
   end, { range = true })
-  
+
   -- 建议：绑定一个快捷键方便在 Visual 模式下直接呼叫
   -- vim.keymap.set("v", "<leader>ca", ":CopyForAI<CR>", { desc = "Copy selection for AI" })
 end
