@@ -1,15 +1,76 @@
-# Plugin's Description.
+# copyForAI.nvim
 
-Copy code block with diagnostics, for feeding to AI talk.
-## Tiny Config
+Copy the current selection together with its LSP diagnostics as a single
+Markdown snippet, ready to paste into an AI chat (ChatGPT, Claude, Gemini, …).
 
-* `lazy.nvim`
+No more "here is my code, also I have some errors, see attached" — one keypress
+produces a complete, self-contained context block for the AI.
+
+## Features
+
+- Copies the visual selection (or the current line) to the `+` register
+- Includes the **file path** and **filetype** so the AI knows the context
+- Collects all **LSP diagnostics** intersecting the selection (errors, warnings, …)
+- Markdown output with fenced code blocks — paste directly into any AI chat
+- Optional `lang` prompt language (`"en"` default, `"zh"`)
+
+## Install
+
+With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
-  {
-    "cxwx/copyForAI.nvim",
-    opts = {},
-    keys = { { ",ya", ":CopyForAI<CR>", desc = "copy for ai", mode = "v" } }
-  },
+{
+  "cxwx/copyForAI.nvim",
+  keys = { { ",ya", ":CopyForAI<CR>", desc = "copy for ai", mode = "v" } },
+  opts = {},
+},
 ```
 
+## Usage
+
+1. Select some code in visual mode (or just use the current line).
+2. Press your mapped key (`,ya` above) or run `:CopyForAI`.
+3. The Markdown snippet below is now on your clipboard — paste it into your AI chat.
+
+## What gets copied
+
+For example, selecting a Lua function that contains an error and pressing
+`,ya` puts this on the clipboard:
+
+````markdown
+### Dev context (from Neovim)
+**File:** `/path/to/project/init.lua`
+**Lang:** lua
+
+#### Code:
+```lua
+local function foo()
+  return bar
+end
+```
+
+#### LSP diagnostics:
+```text
+[ERROR] line 2: Undefined global `bar`
+```
+
+---
+Based on the code and diagnostics above, suggest a fix.
+````
+
+Everything the AI typically asks for — file location, code, and the exact
+diagnostic messages — is in one block. Diagnostics are included verbatim, so
+nothing gets lost in retyping.
+
+## Options
+
+```lua
+opts = {
+  -- Prompt language for the generated snippet: "en" (default) or "zh"
+  lang = "en",
+}
+```
+
+## License
+
+MIT
