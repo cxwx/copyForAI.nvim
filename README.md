@@ -32,7 +32,7 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ## Commands
 
-* `:CopyForAI` — copy selection + LSP diagnostics as **context only** (locate; no fix request, easier for the AI to digest)
+* `:CopyForAI` — copy selection + LSP diagnostics as **pure context**, no closing instruction (you tell the AI the task yourself)
 * `:CopyForAIFix` — same payload, ending with a **"please fix"** instruction
 
 ## Usage

@@ -16,7 +16,7 @@ local templates = {
     diag_line = "[%s] line %d: %s",
     task = {
       fix = "Based on the code and diagnostics above, suggest a fix.",
-      locate = "The code and diagnostics above are context for orientation only — read and understand them first; no fix is needed for now.",
+      -- locate = "The code and diagnostics above are context for orientation only — read and understand them first; no fix is needed for now.", -- FUTURE: locate 无尾句, 留档
     },
     notify = "Copied %d lines, %d diagnostics",
   },
@@ -30,7 +30,7 @@ local templates = {
     diag_line = "[%s] 行 %d: %s",
     task = {
       fix = "请根据以上代码和报错信息给出修复建议。",
-      locate = "以上代码与诊断信息仅作为上下文定位参考，请先阅读理解，暂不需要修改。",
+      -- locate = "以上代码与诊断信息仅作为上下文定位参考，请先阅读理解，暂不需要修改。", -- FUTURE: locate 无尾句, 留档
     },
     notify = "已捕获 %d 行及 %d 条报错",
   },
@@ -84,10 +84,13 @@ local function copy_for_ai(prompt_key)
     "```text",
     diag_str,
     "```",
-    "",
-    "---",
-    T.task[prompt_key],
   }
+  -- fix 才带尾句指令; locate 纯上下文, 做什么由用户自己告诉 AI
+  if prompt_key == "fix" then
+    table.insert(parts, "")
+    table.insert(parts, "---")
+    table.insert(parts, T.task.fix)
+  end
   local final_text = table.concat(parts, "\n")
 
   -- 5. 写入剪贴板
