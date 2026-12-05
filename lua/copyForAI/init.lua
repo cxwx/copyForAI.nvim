@@ -4,6 +4,7 @@ local M = {}
 -- lang: "en" (default) or "zh"
 local lang = "en"
 
+-- 结尾指令 task: fix=请修复; locate=仅上下文定位(AI 好消化)
 local templates = {
   en = {
     header = "### Dev context (from Neovim)",
@@ -13,7 +14,10 @@ local templates = {
     diag = "#### LSP diagnostics:",
     diag_ok = "No LSP issues.",
     diag_line = "[%s] line %d: %s",
-    task = "Based on the code and diagnostics above, suggest a fix.",
+    task = {
+      fix = "Based on the code and diagnostics above, suggest a fix.",
+      locate = "The code and diagnostics above are context for orientation only — read and understand them first; no fix is needed for now.",
+    },
     notify = "Copied %d lines, %d diagnostics",
   },
   zh = {
@@ -24,12 +28,15 @@ local templates = {
     diag = "#### LSP 诊断与报错:",
     diag_ok = "未发现 LSP 问题。",
     diag_line = "[%s] 行 %d: %s",
-    task = "请根据以上代码和报错信息给出修复建议。",
+    task = {
+      fix = "请根据以上代码和报错信息给出修复建议。",
+      locate = "以上代码与诊断信息仅作为上下文定位参考，请先阅读理解，暂不需要修改。",
+    },
     notify = "已捕获 %d 行及 %d 条报错",
   },
 }
 
-local function copy_for_ai()
+local function copy_for_ai(prompt_key)
   local T = templates[lang]
 
   local bufnr = vim.api.nvim_get_current_buf()
@@ -79,7 +86,7 @@ local function copy_for_ai()
     "```",
     "",
     "---",
-    T.task,
+    T.task[prompt_key],
   }
   local final_text = table.concat(parts, "\n")
 
@@ -87,7 +94,7 @@ local function copy_for_ai()
   vim.fn.setreg("+", final_text)
 
   -- 反馈通知
-  vim.notify(string.format(T.notify, end_line - start_line, #diag_list),
+  vim.notify("[" .. prompt_key .. "] " .. string.format(T.notify, end_line - start_line, #diag_list),
     vim.log.levels.INFO,
     { title = "AI Exporter" })
 
@@ -101,8 +108,11 @@ function M.setup(opts)
 
   -- 【关键修复】：添加 { range = true } 允许命令处理选区
   vim.api.nvim_create_user_command("CopyForAI", function()
-    copy_for_ai()
-  end, { range = true })
+    copy_for_ai("locate")
+  end, { range = true, desc = "Copy selection + diagnostics as context (locate only)" })
+  vim.api.nvim_create_user_command("CopyForAIFix", function()
+    copy_for_ai("fix")
+  end, { range = true, desc = "Copy selection + diagnostics, ask AI to fix" })
 
   -- 建议：绑定一个快捷键方便在 Visual 模式下直接呼叫
   -- vim.keymap.set("v", "<leader>ca", ":CopyForAI<CR>", { desc = "Copy selection for AI" })

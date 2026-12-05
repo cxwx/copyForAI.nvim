@@ -13,6 +13,7 @@ produces a complete, self-contained context block for the AI.
 - Collects all **LSP diagnostics** intersecting the selection (errors, warnings, …)
 - Markdown output with fenced code blocks — paste directly into any AI chat
 - Optional `lang` prompt language (`"en"` default, `"zh"`)
+- Two closing prompts: `:CopyForAI` = context only (locate), `:CopyForAIFix` = please-fix
 
 ## Install
 
@@ -21,21 +22,29 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 ```lua
 {
   "cxwx/copyForAI.nvim",
-  keys = { { ",ya", ":CopyForAI<CR>", desc = "copy for ai", mode = "v" } },
+  keys = {
+    { ",ya", ":CopyForAI<CR>",    desc = "for ai (locate)", mode = "v" },
+    { ",yA", ":CopyForAIFix<CR>", desc = "for ai (fix)",    mode = "v" },
+  },
   opts = {},
 },
 ```
 
+## Commands
+
+* `:CopyForAI` — copy selection + LSP diagnostics as **context only** (locate; no fix request, easier for the AI to digest)
+* `:CopyForAIFix` — same payload, ending with a **"please fix"** instruction
+
 ## Usage
 
 1. Select some code in visual mode (or just use the current line).
-2. Press your mapped key (`,ya` above) or run `:CopyForAI`.
+2. Press your mapped key (`,ya` / `,yA` above) or run `:CopyForAI` / `:CopyForAIFix`.
 3. The Markdown snippet below is now on your clipboard — paste it into your AI chat.
 
 ## What gets copied
 
 For example, selecting a Lua function that contains an error and pressing
-`,ya` puts this on the clipboard:
+`,yA` puts this on the clipboard:
 
 ````markdown
 ### Dev context (from Neovim)
@@ -74,3 +83,4 @@ opts = {
 ## License
 
 MIT
+Everything the AI typically asks for — file location, code, and the exact
